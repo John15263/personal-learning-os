@@ -30,10 +30,10 @@
 >    • feynman-tutor / socratic-tutor : ✅/❌
 >    • DEVONthink MCP                 : ✅/❌
 >    • YouTube MCP                    : ✅/❌（未装时可先用网页搜索暂代）
->    • NotebookLM 接入                : ✅/❌（MCP 或浏览器控制）
->    • Gemini 视频分析                : ✅/⚠️（生成式视频拆解 + Decision 1 清单质检）
+>    • NotebookLM 接入                : ✅/❌（NotebookLM MCP / notebooklm-py / 浏览器）
+>    • Gemini 视频分析                : ✅/⚠️（生成式视频拆解 + Decision 1 筛选/质检）
 > ─────────────────────────────────────────────────────────
-> ⚠️ 待补齐项（如有）：<按实际体检结果列出 1~3 条极简补齐动作>
+> ⚠️ 待补齐项（如有）：<按实际体检结果列出 1~3 条极简补齐动作；如缺 notebooklm-py 可提示 `pip install notebooklm-py`>
 > ```
 >
 > 4. **紧接着自动输出「双窗口启动卡片」**，并询问是否立刻把当前窗口锁定为讲台或先补齐环境项：
@@ -81,7 +81,7 @@
 ```text
 personal-learning-os/
 ├── README.md                          # 总览 + AI Agent 自动安装与自展开体检协议
-├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.2）
+├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.3）
 ├── projects/
 │   ├── lead-climbing/
 │   │   └── AGENTS.md                  # 先锋攀爬（开箱即用，可直接作为沙箱目录打开）

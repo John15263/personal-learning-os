@@ -1,4 +1,4 @@
-# Personal Learning OS · 项目工程施工文件（v1.2）
+# Personal Learning OS · 项目工程施工文件（v1.3）
 
 > **给本沙箱中所有 AI Agent 的顶层指令**  
 > 本文件是当前学习项目的**唯一工程施工规范（可作为项目根目录的 `AGENTS.md` / `CLAUDE.md` 使用）**。  
@@ -30,11 +30,12 @@ bindings:
   notebooklm:
     notebook_name: "<对应 NotebookLM（Gemini Notebook）笔记本名称>"
     notebook_url: "<可选：NotebookLM 链接>"
+    driver_priority: ["mcp", "notebooklm-py", "browser"]  # 优先 MCP / notebooklm-py（支持自动加源与带引用问答）
   youtube_mcp:
     enabled: true                      # 仅当现有 DEVONthink 资料不足时按需调用
   gemini_video:
     generative_analysis: true          # 生成式多模态 Gemini：开放式动作讲解与时间轴拆解
-    decision_1_rubric_check: true      # Gemini Decision 1（Decisions API）：自拍训练视频清单打分 & 外部视频批量初筛
+    decision_1_rubric_check: true      # Gemini Decision 1（Decisions API）：YouTube 候选视频判定筛选 & 自拍训练视频清单打分
 
 skills:
   stage_skill: "feynman-tutor"         # 窗口 A（Top-Down 讲台）
@@ -89,7 +90,7 @@ flowchart LR
    • feynman-tutor / socratic-tutor : ✅/❌
    • DEVONthink MCP                 : ✅/❌
    • YouTube MCP                    : ✅/❌
-   • NotebookLM 接入                : ✅/❌
+   • NotebookLM（MCP / notebooklm-py）: ✅/❌
    • Gemini 视频（生成式 / Decision 1）: ✅/⚠️/❌
 ─────────────────────────────────────────────────────────
 👉 建议下一步：<按真实缺失项或当前进度给出 1~2 个具体动作>
@@ -135,12 +136,26 @@ NotebookLM 擅长跨多本 PDF 与多段视频字幕的语义综合，但只能�
 
 > **入库命名铁律**：上传 NotebookLM 的资料必须与 DEVONthink `01 · Sources` 中源文件保持同名；视频转录稿/字幕必须保留 `[mm:ss]` 时间戳。
 
-### 3.2 Gemini 双层视频分析分工（按需启用）
+### 3.2 Gemini 双层视频分析与「YouTube → Decision 1 → NotebookLM」自动入库流水线
 
 | 分析层 | 适用模型 | 适用场景 | 明确边界 |
 |---|---|---|---|
 | **精拆讲解层** | **生成式多模态 Gemini**（Flash / Pro 视频理解） | 看教练教学视频或自拍录像，**用自然语言拆解身体力学、重心轨迹与具体出错秒数** | 适合深度精看少量核心片段，不用于大批量粗筛 |
-| **极速质检 / 初筛层** | **`Gemini Decision 1`**（Gemini Decisions API：零输出 Token、150–250ms、单次最多并发 1,000 条 `noul` / `choice` / `score` 评估） | ① **自拍训练录像的「第一性原理 Rubric 自动自检」**：传入练习视频 + 动作检查清单，瞬间输出各项达标概率与量表分；<br>② **YouTube / 外部视频批量初筛打标**：批量判断“是否清晰展示动作细节 / 涉及哪条核心原理 / 是否值得入库” | **不输出自然语言解释**；高风险项目的安全操作项仅作辅助自检，严禁替代现场教练考核 |
+| **极速判定 / 质检层** | **`Gemini Decision 1`**（Gemini Decisions API：零输出 Token、150–250ms、单次最多并发 1,000 条 `noul` / `choice` / `score` 评估） | ① **YouTube 候选视频自动筛选路由**（见下方流水线）；<br>② **自拍训练录像的「第一性原理 Rubric 自动自检」**：传入练习视频 + 动作检查清单，瞬间输出各项达标概率与量表分 | **不输出自然语言解释**；高风险项目的安全操作项仅作辅助自检，严禁替代现场教练考核 |
+
+#### 精选视频自动入库流水线（严防低质视频污染 Notebook）
+当窗口 B 发现现有资料不足、需要从外部补充教学视频时，按以下 3 步闭环执行：
+
+1. **YouTube MCP 广撒网**：按当前卡点或活大纲节点搜索候选教学视频，拿到候选列表（URL、标题、时长、字幕）；
+2. **`Gemini Decision 1` 极速判定**：将候选视频（支持 `file_uri` 传 YouTube URL 或文件引用）送入 `gemini-decision-1` 做结构化 Rubric 判定：
+   - `noul`：是否为清晰动作原理教学（排除纯集锦/标题党）？视角是否看清关键身体细节？
+   - `choice`：归属哪一条第一性原理 / 活大纲节点？
+   - `score`（1–5）：教学密度与清晰度综合打分（仅放行高分通过的视频）；
+3. **双端同步入库（NotebookLM + DEVONthink）**：
+   - 通过 **NotebookLM MCP** 或 **`notebooklm-py`**（`client.sources.add_url(nb_id, youtube_url)`）将高分精选视频直接导入当前项目的 Gemini Notebook，并可用 `client.chat.ask(nb_id, ...)` 直接发起带出处引用的问答；
+   - 同步通过 **DEVONthink MCP** 在 `01 · Sources` 登记同名记录/书签（本地视频同名归档），保持后续可精准 `?time=` 跳帧。
+
+> **关于 `notebooklm-py` 的使用说明**：`notebooklm-py`（`pip install notebooklm-py`）是轻量异步 Python 库（支持 CLI、Python API、Skill 及 MCP 封装），可自动导入 YouTube/PDF/网页源并直接带引用问答，无需每次启动重型浏览器；因其基于非官方内部接口，建议高频使用时采用独立 Google 账号，并在接口偶发波动时无缝降级回 DEVONthink 直读或浏览器操作。
 
 ---
 

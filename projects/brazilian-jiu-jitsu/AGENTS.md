@@ -1,4 +1,4 @@
-# Personal Learning OS · Brazilian Jiu-Jitsu（巴西柔术）工程施工文件（v1.2）
+# Personal Learning OS · Brazilian Jiu-Jitsu（巴西柔术）工程施工文件（v1.3）
 
 > **给本沙箱中所有 AI Agent 的顶层指令**  
 > 本文件是 **Brazilian Jiu-Jitsu（巴西柔术）** 项目的唯一工程施工规范。开始任何学习、推演、检索或存档操作前，必须先读取 **第 0 节「项目配置清单」** 并严格遵守本文件全部协议。
@@ -31,6 +31,7 @@ bindings:
   notebooklm:
     notebook_name: "BJJ First Principles"
     notebook_url: ""
+    driver_priority: ["mcp", "notebooklm-py", "browser"]
   youtube_mcp:
     enabled: true
   gemini_video:
@@ -89,9 +90,11 @@ skills:
    - 视频帧点：`x-devonthink-item://<UUID>?time=<总秒数>`（如 `04:32` → `time=272`）。
 3. 即时查看时直接调 `open_record(link="x-devonthink-item://...")` 唤起 DEVONthink 跳转，归档时将深链写入笔记。
 
-### 3.2 Gemini 双层视频分析分工
-- **生成式多模态 Gemini（Flash / Pro）**：开放式拆解缠斗中的重心、框架、杠杆与空间变化；
-- **`Gemini Decision 1`（Decisions API）**：零输出 Token、0.2 秒并发评估最多 1,000 条封闭式问题（`noul` / `choice` / `score`），用于：① 对练录像的**第一性原理清单自检**（如肘部是否贴肋建框架、髋部是否主动造空间而非平躺硬推）；② 外部柔术教学视频**批量初筛打标**。*(绝不输出长文本解释，且高危动作仍须教练监督。)*
+### 3.2 Gemini 双层视频分析与「YouTube → Decision 1 → NotebookLM」流水线
+- **外部精选视频自动入库**：**YouTube MCP** 搜候选视频 → **`Gemini Decision 1`** 极速判定（`noul` 是否清晰原理教学 / `choice` 归属哪条原理 / `score` 教学清晰度）→ 仅放行高分视频，经 **NotebookLM MCP 或 `notebooklm-py`**（`sources.add_url`）直接导入 Gemini Notebook，并同步登记至 DEVONthink `01 · Sources`；后续可直接用 NotebookLM MCP / `notebooklm-py`（`chat.ask`）带引用问答。
+- **动作视频精拆 & 自拍自检**：
+  - **生成式多模态 Gemini（Flash / Pro）**：开放式拆解缠斗中的重心、框架、杠杆与空间变化；
+  - **`Gemini Decision 1`（Decisions API）**：对练录像的**第一性原理清单自检**（0.2 秒出各要点达标概率；绝不输出长文本解释，高危动作仍须教练监督）。
 
 ---
 
