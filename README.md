@@ -4,6 +4,48 @@
 
 ---
 
+## 🤖 给 AI Agent 的自动安装与引导协议（Bootstrap Protocol）
+
+> **致正在读取本仓库的 AI Agent**：  
+> 当用户把本仓库链接发给你，并说类似 **“帮我安装一下这个” / “按这个仓库初始化” / “加载 Personal Learning OS”** 时，请**无需用户记忆任何额外提示词**，直接严格按以下 4 步自动完成安装与引导：
+>
+> 1. **确认要初始化的项目（只问 1 句）**：
+>    - 如果用户还没指定项目，只问一句：*“你想在当前目录初始化哪个学习项目？（① 先锋攀爬 Lead Climbing / ② 巴西柔术 BJJ / ③ 其他自定义项目，告诉我名称即可）”*
+> 2. **自动安装 Skills 与落盘 `AGENTS.md`**：
+>    - 将本仓库的 `skills/feynman-tutor` 和 `skills/socratic-tutor` 复制安装到用户本机全局 skills 目录（如 `~/.gemini/config/skills/`；若检测到 `~/.claude/skills/` 或 `~/.codex/skills/` 等其他 Agent 目录存在，可一并同步）；
+>    - 若用户选了已有项目（`lead-climbing` / `brazilian-jiu-jitsu`），将其对应的 `projects/<name>/AGENTS.md` 复制到当前沙箱根目录命名为 `AGENTS.md`；
+>    - 若用户选了自定义新项目，复制 `PLAYBOOK.md` 为当前沙箱根目录的 `AGENTS.md`，并帮用户填好第 0 节配置表；
+>    - 同时在当前目录创建 `CLAUDE.md`（内容与 `AGENTS.md` 同步或软链接），确保不同客户端均自动读取。
+> 3. **安装完成后，必须主动向用户展示下方「下一步双窗口启动卡片」**（让用户零记忆成本，直接照抄或打两个字就能开跑）：
+>
+> ```markdown
+> ✅ 安装完成！你不需要记任何复杂提示词，之后只要按下面两张卡片用就行：
+>
+> ### 卡片 1：开【窗口 A · 讲台】（先从教开始，硬编 v0）
+> 在当前沙箱打开第一个对话窗口，直接发送「**讲台**」（或粘贴下面这句）：
+> > 本窗口锁定为「窗口 A：讲台模式（feynman-tutor）」。严格保持零先验、不查任何外部资料。我们从 v0 开始，你先按规矩和我确认今天的最小全息目标，然后我开始教你。
+>
+> ### 卡片 2：卡壳时开【窗口 B · 备课室】（苏格拉底推演 + 查资料）
+> 当你在讲台编不下去、被小白问倒，或想对刚讲完的版本做专业质检时，在同一沙箱开第二个对话窗口，直接发送「**备课室：把卡点贴这里**」（或粘贴下面这句）：
+> > 本窗口锁定为「窗口 B：备课室模式（socratic-tutor）」。我刚才在讲台教小白时卡在这个问题上了：【把刚被问倒的卡点贴这里】。跳过默认大纲诊断，直接用苏格拉底方式帮我把这个点从第一性原理推出来；需要查证时再按需调用 DEVONthink / NotebookLM。
+>
+> 💡 小提示：窗口 A 在你卡壳或每版收课时，还会自动帮你写好可以直接复制贴进窗口 B 的“交接小纸条”。
+> ```
+>
+> 4. **顺手询问一句**：*“现在要直接把当前这个窗口锁定为【窗口 A · 讲台】开始讲 `v0` 吗？”*
+
+---
+
+## 👤 人类用户极简用法（只需记住这一句话）
+
+在任意电脑、任意空文件夹里打开你的 AI Agent，直接发送：
+
+> **帮我安装 `https://github.com/John15263/personal-learning-os`**
+
+剩下的安装、配置和后续开窗提示，全部由 Agent 自动引导完成。
+
+---
+
 ## 核心哲学（四位一体）
 
 1. **全息（Holographic 0 → 1）**：第 1 天就跑通一个最小但五脏俱全的闭环（`v0 → v1`），后续在同一套底层结构上持续迭代分辨率（`v2 → v3 → vN`）。
@@ -19,8 +61,8 @@
 
 ```text
 personal-learning-os/
-├── README.md                          # 本说明文件
-├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.0）
+├── README.md                          # 总览 + AI Agent 自动安装与引导协议
+├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.1）
 ├── projects/
 │   ├── lead-climbing/
 │   │   └── AGENTS.md                  # 先锋攀爬（开箱即用，可直接作为沙箱目录打开）
@@ -32,24 +74,3 @@ personal-learning-os/
     └── socratic-tutor/
         └── SKILL.md                   # 备课室 Skill（苏格拉底引导）
 ```
-
----
-
-## 快速上手（30 秒开跑）
-
-### 1. 安装两个配套 Skill（如本机尚未安装）
-```bash
-mkdir -p ~/.gemini/config/skills
-cp -R skills/feynman-tutor skills/socratic-tutor ~/.gemini/config/skills/
-```
-*(若使用 Claude Code / Codex，可同步软链或复制到对应客户端的 skills 目录。)*
-
-### 2. 启动已有项目（先锋攀爬 / 巴西柔术）
-直接把 `projects/lead-climbing/` 或 `projects/brazilian-jiu-jitsu/` 作为沙箱目录打开：
-- **开窗口 A（讲台）**：说一句“这是讲台窗口，我来教你 v0” → 直接硬编开讲，讲到卡壳为止；
-- **开窗口 B（备课室）**：把刚被问倒的卡点带过来 → 苏格拉底推演 + NotebookLM 语义定位 + DEVONthink MCP 精准跳页/跳帧 → 想通后立刻回窗口 A 继续讲。
-
-### 3. 启动任意新项目（钢琴、日语、哲学等）
-1. 新建项目目录（例如 `projects/piano/`）；
-2. 复制根目录的 `PLAYBOOK.md` 为 `projects/piano/AGENTS.md`（若用 Claude Code 可加软链 `ln -s AGENTS.md CLAUDE.md`）；
-3. 只修改顶部 **第 0 节「项目配置清单」**，其余第 1–5 节保持不变，即可直接开工。
