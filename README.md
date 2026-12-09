@@ -15,6 +15,7 @@
 >    - 将本仓库的 `skills/feynman-tutor` 和 `skills/socratic-tutor` 安装到用户本机全局 skills 目录（如 `~/.gemini/config/skills/`；若检测到 `~/.claude/skills/` 或 `~/.codex/skills/` 等目录存在，一并同步）；
 >    - 若用户选了已有项目（`lead-climbing` / `brazilian-jiu-jitsu`），将其对应的 `projects/<name>/AGENTS.md` 复制到当前沙箱根目录命名为 `AGENTS.md`；
 >    - 若用户选了自定义新项目，复制 `PLAYBOOK.md` 为当前沙箱根目录的 `AGENTS.md`，并帮用户填好第 0 节配置表；
+>    - 将本仓库的 `tools/` 目录复制到当前沙箱根目录（保留可执行权限）；`tools/nb_cite.py` 是备课室的查证脚本，靠第 0 节的 `notebook_id` 和 DEVONthink 数据库名工作，帮用户把这两项填好（`notebooklm list` 可查笔记本 ID）；
 >    - 同时在当前目录创建 `CLAUDE.md`（与 `AGENTS.md` 同步或软链接），确保不同客户端均自动读取。
 > 3. **自动执行环境自检，输出「自展开状态体检面板（Self-Unfolding Dashboard）」**：
 >    - 真实检查当前目录路径、当前环境挂载的 MCP 与 Skills、`AGENTS.md` 第 0 节的 DEVONthink / NotebookLM 绑定状态，以及 `00 · Curriculum` 大纲是否已生成（若 DEVONthink MCP 已连，可顺手检查目标库与目录是否存在），并直接展示如下面板：
@@ -31,9 +32,10 @@
 >    • DEVONthink MCP                 : ✅/❌
 >    • YouTube MCP                    : ✅/❌（未装时可先用网页搜索暂代）
 >    • NotebookLM 接入                : ✅/❌（NotebookLM MCP / notebooklm-py / 浏览器）
+>    • 查证脚本 tools/nb_cite.py      : ✅/❌（运行 `tools/nb_cite.py books --check`：几本书已对应、有没有缺文字的 PDF）
 >    • Gemini 视频分析                : ✅/⚠️（生成式视频拆解 + Decision 1 筛选/质检）
 > ─────────────────────────────────────────────────────────
-> ⚠️ 待补齐项（如有）：<按实际体检结果列出 1~3 条极简补齐动作；如缺 notebooklm-py 可提示 `pip install notebooklm-py`>
+> ⚠️ 待补齐项（如有）：<按实际体检结果列出 1~3 条极简补齐动作；如缺 notebooklm-py 可提示 `uv tool install notebooklm-py` 后运行 `notebooklm login`；缺 `uv` 可提示 `brew install uv`>
 > ```
 >
 > 4. **紧接着自动输出「双窗口启动卡片」**，并询问是否立刻把当前窗口锁定为讲台或先补齐环境项：
@@ -47,7 +49,7 @@
 >
 > ### 卡片 2：开【窗口 B · 备课室】（Bottom-Up · 苏格拉底推演 / 沿活大纲学习 / 重构大纲 / 查资料）
 > 当你在讲台卡壳、想从下到上按大纲扎实学细节，或刚讲透一条第一性原理想重构课程大纲时，在同一沙箱开第二个窗口，直接发送「**备课室：...**」（或粘贴下面这句）：
-> > 本窗口锁定为「窗口 B：备课室模式（socratic-tutor）」。我目前的需求是：【贴入讲台卡点 / 说“按大纲继续从下到上学” / 贴入刚讲完的 vN 要求质检并重构课程大纲】。需要查证时按需调用 DEVONthink / NotebookLM / YouTube / Gemini 视觉。
+> > 本窗口锁定为「窗口 B：备课室模式（socratic-tutor）」。我目前的需求是：【贴入讲台卡点 / 说“按大纲继续从下到上学” / 贴入刚讲完的 vN 要求质检并重构课程大纲】。需要查证时按需调用 DEVONthink / `tools/nb_cite.py`（NotebookLM 带出处问答）/ YouTube / Gemini 视觉。
 >
 > 💡 快捷命令：任意时刻发送「**状态**」或「**自检**」，Agent 都会重新为你展示上面的自展开体检面板。
 > ```
@@ -76,12 +78,35 @@
 
 ---
 
+## 查证脚本 `tools/nb_cite.py`（v1.4 新增）
+
+备课室讲具体内容之前，先让权威资料说话。一条命令做四件事：向 NotebookLM 提问、核对答案里的引句是不是书上的原话、找到这句话在 DEVONthink 里那本书的第几页、带高亮打开那一页。
+
+```bash
+tools/nb_cite.py ask "骑乘下位为什么要先侧躺？"     # 提问，列出每条出处的书名、页码和链接（约 1 分钟）
+tools/nb_cite.py open 2                              # 在 DEVONthink 里打开第 2 条出处，原句高亮
+tools/nb_cite.py find "一句书上的原话" --open        # 不提问，直接在书里找这句话（不到 1 秒）
+tools/nb_cite.py books --refresh --check             # 书有增删后，重建笔记本与 DEVONthink 的对应表
+```
+
+- **引句有三种状态**：`已核实`（书里逐字找到）、`近似`（扫描识别有个别错字）、`未找到`（书里没有，是大模型自己写的，不能当原文用）。
+- **前置条件**：macOS、已打开的 DEVONthink、[`uv`](https://docs.astral.sh/uv/)、已登录的 `notebooklm` 命令行（`uv tool install notebooklm-py`，然后 `notebooklm login`）。Python 依赖由 `uv` 自动安装。
+- **两边的书必须同名**：上传到 NotebookLM 的文件名要和 DEVONthink 里的文件名一致，脚本靠文件名对应。扫描版 PDF 先用 DEVONthink 自带的 OCR 转成带文字的版本。
+- **配置**：在 `AGENTS.md` 第 0 节填 `bindings.notebooklm.notebook_id`；书不在 `bindings.devonthink.database` 那个库时，再填 `source_databases`。
+- **边界**：脚本对 DEVONthink 只读，标了「排除 AI 访问」的数据库和记录会被跳过；页码是 PDF 物理页，不是书上印的页码；英文书已实测，中文、日文书的定位只做过合成文字测试。`notebooklm-py` 走的是非官方接口，Google 改动后可能失效。
+
+完整规则见 `PLAYBOOK.md` 第 3.1 节。
+
+---
+
 ## 仓库结构
 
 ```text
 personal-learning-os/
 ├── README.md                          # 总览 + AI Agent 自动安装与自展开体检协议
-├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.3）
+├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.4）
+├── tools/
+│   └── nb_cite.py                     # 备课室查证脚本：NotebookLM 提问 → 核对引句 → 定位 DEVONthink 页面 → 带高亮打开
 ├── projects/
 │   ├── lead-climbing/
 │   │   └── AGENTS.md                  # 先锋攀爬（开箱即用，可直接作为沙箱目录打开）

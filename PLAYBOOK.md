@@ -1,4 +1,4 @@
-# Personal Learning OS · 项目工程施工文件（v1.3）
+# Personal Learning OS · 项目工程施工文件（v1.4）
 
 > **给本沙箱中所有 AI Agent 的顶层指令**  
 > 本文件是当前学习项目的**唯一工程施工规范（可作为项目根目录的 `AGENTS.md` / `CLAUDE.md` 使用）**。  
@@ -27,8 +27,10 @@ bindings:
     database: "Learning"
     root_group: "<例如：Lead Climbing 或 Brazilian Jiu-Jitsu>"
     root_group_uuid: "<可选：初始化后填入，加速精准定位>"
+    source_databases: []               # 可选：权威书不在上面这个库时，填书实际所在的数据库名（可多个），供 tools/nb_cite.py 按文件名查找
   notebooklm:
     notebook_name: "<对应 NotebookLM（Gemini Notebook）笔记本名称>"
+    notebook_id: "<笔记本 ID：运行 `notebooklm list` 查看；tools/nb_cite.py 靠它提问>"
     notebook_url: "<可选：NotebookLM 链接>"
     driver_priority: ["mcp", "notebooklm-py", "browser"]  # 优先 MCP / notebooklm-py（支持自动加源与带引用问答）
   youtube_mcp:
@@ -84,13 +86,14 @@ flowchart LR
 ─────────────────────────────────────────────────────────
 📁 沙箱文件夹    : <pwd>
 📚 DEVONthink    : <database / root_group>（MCP: ✅/❌ | 目录: ✅/❌ | UUID: 已填/未填）
-📓 NotebookLM    : <notebook_name>（URL: 已填/未填）
+📓 NotebookLM    : <notebook_name>（ID: 已填/未填）
 🗺️ 课程大纲      : 00 · Curriculum（<curriculum_status> | 当前版本: <current_version>）
 🔌 MCP 与 Skills :
    • feynman-tutor / socratic-tutor : ✅/❌
    • DEVONthink MCP                 : ✅/❌
    • YouTube MCP                    : ✅/❌
    • NotebookLM（MCP / notebooklm-py）: ✅/❌
+   • 查证脚本 tools/nb_cite.py      : ✅/❌（`tools/nb_cite.py books --check`：<已对应数>/<来源数> 本书已对应）
    • Gemini 视频（生成式 / Decision 1）: ✅/⚠️/❌
 ─────────────────────────────────────────────────────────
 👉 建议下一步：<按真实缺失项或当前进度给出 1~2 个具体动作>
@@ -118,7 +121,7 @@ flowchart LR
     1. **卡点救急推演**：带着讲台被问倒的问题进入 → **跳过全量大纲诊断**，直奔该卡点用 1–3 个苏格拉底追问帮用户推通，推通后催用户回窗口 A 继续讲；
     2. **从下到上沿活大纲系统学**：当讲台暂时推不动、用户说“按大纲学”时 → 读取 `00 · Curriculum` 与 `05 · Progress`，按 `socratic-tutor` 的标准节奏逐点推进具体技术与细节，积累到阶段里程碑时提醒用户回窗口 A 压实成新版本 `vN+1`；
     3. **第一性原理质检 & 活大纲重构（`重构大纲`）**：当用户贴入刚在窗口 A 通关的 `vN Brief` 时 → ① 对照权威教材与物理规律质检有无隐含谬误；② **以该第一性原理为主干语法，重新排布/改写 `00 · Curriculum` 里的知识点结构**并写回 DEVONthink，同时更新第 0 节的 `curriculum_status`。
-  - **工具按需调用优先级（Just-in-Time）**：先苏格拉底推演 → 查 DEVONthink MCP → 跨源深挖查 NotebookLM（遵循第 3 节桥接） → 外部补料调 YouTube MCP → 动作画面按需调第 3.2 节 Gemini 双层视频分析。
+  - **工具按需调用优先级（Just-in-Time）**：先苏格拉底推演 → 查 DEVONthink MCP → 跨源深挖 / 查证权威出处用 `tools/nb_cite.py ask`（遵循第 3.1 节桥接） → 外部补料调 YouTube MCP → 动作画面按需调第 3.2 节 Gemini 双层视频分析。
 
 ---
 
@@ -126,15 +129,32 @@ flowchart LR
 
 ### 3.1 NotebookLM ↔ DEVONthink 精准跳页/跳帧桥接协议
 
-NotebookLM 擅长跨多本 PDF 与多段视频字幕的语义综合，但只能输出文字；DEVONthink 支持原生深链直达书页与视频帧。两者联动时，**备课室 Agent 必须遵循以下 3 步**：
+NotebookLM 擅长跨多本书的语义综合，但它的答案是大模型写的转述，页码也不可靠；DEVONthink 保存原件，支持深链直达书页并高亮原句。两者由 **`tools/nb_cite.py`** 串起来，这是备课室查证的统一入口（讲台模式受零先验防火墙约束，禁用）。脚本读取第 0 节的 `notebook_id` 和 DEVONthink 数据库名，按文件名把笔记本里的每个来源对应到 DEVONthink 里的同一份文件。
 
-1. **三要素定位凭证**：向 NotebookLM 查证时，必须同时要求返回：① **来源文件名**（与 DEVONthink 同名）；② **位置线索**（PDF 页码 / 视频时间戳 `mm:ss`）；③ **8–15 字原文锚点句**（verbatim quote，抵消 PDF 印刷页与物理页偏移）。
-2. **DEVONthink 精准寻址**：调 `search_records` 拿到 `UUID`：
-   - **PDF 书页**：`x-devonthink-item://<UUID>?page=<物理页-1>&search=<原句关键词>`（含动作图解时顺手调 `extract_record_visuals(uuid, pages="<物理页-1>")` 读取高清页图一起分析）；
-   - **视频帧点**：将 `mm:ss` 换算为总秒数 `T`，构造 `x-devonthink-item://<UUID>?time=<T>`（如 `04:32` → `time=272`）。
-3. **直达原件与沉淀**：即时查看时直接调 `open_record(link="x-devonthink-item://...")` 唤起 DEVONthink 精准跳转（绕过聊天窗口过滤自定义链接）；归档时将该深链写入笔记。
+**备课室 Agent 必须遵循以下 5 条**：
 
-> **入库命名铁律**：上传 NotebookLM 的资料必须与 DEVONthink `01 · Sources` 中源文件保持同名；视频转录稿/字幕必须保留 `[mm:ss]` 时间戳。
+1. **查证走脚本，三要素由脚本给出**：传授具体动作细节或专业结论前，凡是不确定的，先运行 `tools/nb_cite.py ask "<问题>" --json`（约 1 分钟）。脚本会要求笔记本给原文引句，并返回：① **来源文件名**（与 DEVONthink 同名）；② **PDF 物理页码**（即 DEVONthink 显示的页码；NotebookLM 自己报的页码不可靠，不采用）；③ **原文引句及核对状态**。已经有一句原话、只需要找页时，用 `tools/nb_cite.py find "<原句>"`（不到 1 秒，不占用提问）。
+2. **引句状态决定能不能当原文用**：
+   - `已核实`：在书里逐字找到，可以引用；
+   - `近似`：扫描识别有个别错字，引用前先打开原页核对；
+   - `未找到`：书里没有这句话，不得当作原文或权威依据传授；换问法重查，或明确告诉学习者此处没有出处。
+3. **带高亮打开原件**：`tools/nb_cite.py open <编号>`（出处用数字，引句用 `q1`、`q2`；`ask` / `find` 也可以直接加 `--open`）。链接格式：
+   - **PDF 书页**：`x-devonthink-item://<UUID>?page=<物理页-1>&search=<原句词组>`（含动作图解时顺手调 `extract_record_visuals(uuid, pages="<物理页-1>")` 读取高清页图一起分析）；
+   - **Markdown 书**（没有页码）：`x-devonthink-item://<UUID>?search=<原句词组>`；
+   - **视频帧点**：将 `mm:ss` 换算为总秒数 `T`，构造 `x-devonthink-item://<UUID>?time=<T>`（如 `04:32` → `time=272`；脚本不处理视频，用 `search_records` 拿 `UUID` 后自行拼接）。
+
+   深链必须用系统命令 `open "<链接>"` 打开。DEVONthink MCP 的 `open_record` 会丢掉 `page` / `search` 参数，只能打开文档本身（2026-12 实测）。
+4. **禁忌与维护**：
+   - 绝不使用 `notebooklm ask --new`，它会删除笔记本在服务器上的整段对话；
+   - 不得经文件系统改动 DEVONthink 数据库（`.dtBase2`）里的任何文件；脚本只发查询、只读文件，需要改动时一律走 DEVONthink MCP；
+   - 笔记本或 DEVONthink 里的书有增删后，运行 `tools/nb_cite.py books --refresh --check`，确认两边同名、一一对应、每本 PDF 都有文字。
+5. **沉淀**：归档时把脚本给出的深链写入笔记。
+
+> **入库命名铁律**：上传 NotebookLM 的资料必须与 DEVONthink 中的源文件保持同名，脚本靠文件名对应两边；同一本书在笔记本里只留一份。视频转录稿/字幕必须保留 `[mm:ss]` 时间戳。
+>
+> **扫描版先转文字**：没有文字层的扫描 PDF，NotebookLM 读不出内容，脚本也无法核对引句。先用 DEVONthink 自带的 OCR 转成带文字的 PDF，再用新文件替换笔记本里的旧版。
+>
+> **脚本的前提与边界**：需要 macOS、已打开的 DEVONthink、`uv` 和已登录的 `notebooklm` 命令行；DEVONthink 里标了「排除 AI 访问」的数据库和记录会被跳过。英文书已用真实书籍实测；中文、日文书的定位只做过合成文字测试，高亮效果尚未用真实书籍验证。
 
 ### 3.2 Gemini 双层视频分析与「YouTube → Decision 1 → NotebookLM」自动入库流水线
 
