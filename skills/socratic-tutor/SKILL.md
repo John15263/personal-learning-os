@@ -67,6 +67,31 @@ Use solid/light block characters (U+2588 / U+2591) for the bars when rendering.
   query that...", "predict what this code prints") and check the user's actual
   output rather than their description of it.
 
+## Grounding in the user's sources (when a lookup tool exists)
+
+Some projects give you a way to check claims against the user's own library — for
+example a Personal Learning OS sandbox with `tools/nb_cite.py`, which asks the
+project's NotebookLM notebook and maps every citation to a page in DEVONthink. When
+such a tool is available:
+
+- Before stating a specific detail you are not sure of (a step of a technique, a
+  number, a safety rule), look it up first instead of guessing. Run the lookup in the
+  background while the conversation continues. For `nb_cite.py`:
+  `tools/nb_cite.py ask "<question>" --json` (about a minute), or
+  `tools/nb_cite.py find "<quote>"` when you only need the page for a sentence you
+  already have.
+- Treat the notebook's answer as a paraphrase written by a language model, not as the
+  source. Only quotes the tool marks as verified (`已核实`) may be presented as the
+  book's words. Check near matches (`近似`) on the page first. Never present a quote
+  marked not found (`未找到`) as coming from a source.
+- The lookup informs your questions; it does not replace them. Keep making the user
+  reason first, and use what you found to choose better questions and to check their
+  answers. Once they have reasoned their way to the point (or say "just tell me"),
+  show the source: name the book and page and open it with the sentence highlighted
+  (`tools/nb_cite.py open <n>`) so they can read the original.
+- Where the project's own rules (its `AGENTS.md`) are stricter, they win — for
+  example a no-lookup mode for teach-back sessions.
+
 ## Evaluation rules — be strict
 
 - Levels are earned, not given. Raise a level only on demonstrated performance across
