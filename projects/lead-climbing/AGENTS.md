@@ -1,4 +1,4 @@
-# Personal Learning OS · Lead Climbing（先锋攀爬）工程施工文件（v1.4）
+# Personal Learning OS · Lead Climbing（先锋攀爬）工程施工文件（v1.5）
 
 > **给本沙箱中所有 AI Agent 的顶层指令**  
 > 本文件是 **Lead Climbing（先锋攀爬）** 项目的唯一工程施工规范。开始任何学习、推演、检索或存档操作前，必须先读取 **第 0 节「项目配置清单」** 并严格遵守本文件全部协议。
@@ -19,6 +19,7 @@ project:
     “八字结检查 → 保护器正确装绳与制动永不离手 → 快挂正确朝向与防反挂/防脚挂绳 → 安全冲坠与软给绳”。
   current_version: "v0"
   curriculum_status: "not_generated"
+  progress_file: "学习进度存档.md"
 
 safety:
   requires_field_coach_signoff: true
@@ -39,6 +40,8 @@ bindings:
     driver_priority: ["mcp", "notebooklm-py", "browser"]
   youtube_mcp:
     enabled: true
+    server: "youtube"
+    package: "ytscrape[mcp]"           # 免 API Key：uvx --from ytscrape[mcp] ytscrape-mcp
   gemini_video:
     generative_analysis: true          # 生成式多模态 Gemini：动作重心与力学细节拆解
     decision_1_rubric_check: true      # Gemini Decision 1：自拍攀爬/地面模拟录像清单自检 & 外部视频批量初筛
@@ -64,12 +67,14 @@ skills:
 ## 2. 自展开体检与双 Agent 物理隔离协议
 
 ### 2.1 自展开状态体检（首次打开或用户发 `状态` / `自检` 时自动输出）
-真实检查当前沙箱目录路径、DEVONthink 绑定与目录状态、NotebookLM 绑定状态、`00 · Curriculum` 大纲状态、以及各 MCP（DEVONthink / YouTube / NotebookLM / Gemini 视频）与两个 Skills 的安装就绪情况，输出一张简洁的体检面板并给出 1–2 个下一步建议。
+真实检查当前沙箱目录路径、`学习进度存档.md` 状态、DEVONthink 绑定与目录状态、NotebookLM 绑定状态、`00 · Curriculum` 大纲状态、以及各 MCP（DEVONthink / YouTube `ytscrape-mcp` / NotebookLM / Gemini 视频）与两个 Skills 的安装就绪情况，输出一张简洁的体检面板并给出 1–2 个下一步建议。
 
 ### 2.2 超短口令自动路由（用户无需背诵长提示词）
 - **锁定「窗口 A：讲台模式（Top-Down · `feynman-tutor`）」**：用户说 `讲台` / `窗口A` / `A` / `开讲` / `我来教你` / `听我讲`
 - **锁定「窗口 B：备课室模式（Bottom-Up · `socratic-tutor`）」**：用户说 `备课室` / `窗口B` / `B` / `卡住了：...` / `按大纲学` / `帮我质检` / `重构大纲`
 - **查看体检面板**：用户说 `状态` / `自检` / `status`
+- **一键存档**：用户说 `存档` / `保存进度` / `save state` 时，直接把当前最新学习进度（符合 `socratic-tutor` 的 `resume from:` 格式，含技能图谱、已覆盖内容、盲点/抽查清单、精确续学断点，并在文末「存档历史日志」追加一行）写入工作区根目录的 `学习进度存档.md`（严禁擅自更改 `Field Verification` 签核状态）
+- **一键读档续学**：用户说 `读档` / `继续学` / `续学` 时，直接读取工作区根目录的 `学习进度存档.md`，恢复当前模式、技能图谱与教学风格偏好，并从「精确续学断点」无缝继续
 
 ### 2.3 双 Agent 角色铁律
 
@@ -102,7 +107,7 @@ skills:
 5. **沉淀**：归档时把脚本给出的深链写入笔记。
 
 ### 3.2 Gemini 双层视频分析与「YouTube → Decision 1 → NotebookLM」流水线
-- **外部精选视频自动入库**：**YouTube MCP** 搜候选视频 → **`Gemini Decision 1`** 极速判定（`noul` 是否清晰原理教学 / `choice` 归属哪条原理 / `score` 教学清晰度）→ 仅放行高分视频，经 **NotebookLM MCP 或 `notebooklm-py`**（`sources.add_url`）直接导入 Gemini Notebook，并同步登记至 DEVONthink `01 · Sources`；后续可直接用 NotebookLM MCP / `notebooklm-py`（`chat.ask`）带引用问答。
+- **外部精选视频自动入库**：免 API Key 的 **YouTube MCP**（`ytscrape[mcp]`：`search_videos` / `get_transcript`）搜候选视频并可拉取带时间戳字幕 → **`Gemini Decision 1`** 极速判定（`noul` 是否清晰原理教学 / `choice` 归属哪条原理 / `score` 教学清晰度）→ 仅放行高分视频，经 **NotebookLM MCP 或 `notebooklm-py`**（`notebooklm source add` / `sources.add_url`）直接导入 Gemini Notebook 生成视频时间线与引用问答，并同步登记至 DEVONthink `01 · Sources`。
 - **动作视频精拆 & 自拍自检**：
   - **生成式多模态 Gemini（Flash / Pro）**：开放式拆解攀爬重心轨迹、脚法与身体力学细节；
   - **`Gemini Decision 1`（Decisions API）**：自拍攀爬/地面模拟录像的**第一性原理清单自检**（0.2 秒出各要点达标概率；绝不输出长文本解释，安全操作项不得替代教练现场考核）。

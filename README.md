@@ -11,8 +11,9 @@
 >
 > 1. **确认要初始化的项目（只问 1 句）**：
 >    - 若用户尚未指定项目，只问一句：*“你想在当前目录初始化哪个学习项目？（① 先锋攀爬 Lead Climbing / ② 巴西柔术 BJJ / ③ 其他自定义项目，告诉我名称即可）”*
-> 2. **自动安装 Skills 与落盘 `AGENTS.md`**：
+> 2. **自动安装 Skills、配置 YouTube MCP 与落盘 `AGENTS.md`**：
 >    - 将本仓库的 `skills/feynman-tutor` 和 `skills/socratic-tutor` 安装到用户本机全局 skills 目录（如 `~/.gemini/config/skills/`；若检测到 `~/.claude/skills/` 或 `~/.codex/skills/` 等目录存在，一并同步）；
+>    - **自动检查并配置免 API Key 的 YouTube MCP**：检查用户全局 MCP 配置（如 `~/.gemini/config/mcp_config.json`）是否已包含 `youtube` 服务；若缺失且本机已安装 `uvx`，自动写入基于 `ytscrape[mcp]` 的 `youtube` MCP 配置（见下方「免 API Key 的 YouTube MCP 配置」一节），并提示用户刷新 MCP 或新开会话生效；
 >    - 若用户选了已有项目（`lead-climbing` / `brazilian-jiu-jitsu`），将其对应的 `projects/<name>/AGENTS.md` 复制到当前沙箱根目录命名为 `AGENTS.md`；
 >    - 若用户选了自定义新项目，复制 `PLAYBOOK.md` 为当前沙箱根目录的 `AGENTS.md`，并帮用户填好第 0 节配置表；
 >    - 将本仓库的 `tools/` 目录复制到当前沙箱根目录（保留可执行权限）；`tools/nb_cite.py` 是备课室的查证脚本，靠第 0 节的 `notebook_id` 和 DEVONthink 数据库名工作，帮用户把这两项填好（`notebooklm list` 可查笔记本 ID）；
@@ -27,10 +28,11 @@
 > 📚 DEVONthink    : <Database / Root Group>（MCP: ✅/❌ | 目录: ✅/❌ | UUID: 已填/未填）
 > 📓 NotebookLM    : <Notebook Name>（绑定链接: 已填/未填）
 > 🗺️ 课程大纲      : 00 · Curriculum（✅ 已生成 [基于 vN] / ❌ 未生成）
+> 💾 进度存档      : 学习进度存档.md（✅ 已存在 [最后更新: ...] / ❌ 尚未存档）
 > 🔌 MCP 与 Skills :
 >    • feynman-tutor / socratic-tutor : ✅/❌
 >    • DEVONthink MCP                 : ✅/❌
->    • YouTube MCP                    : ✅/❌（未装时可先用网页搜索暂代）
+>    • YouTube MCP (ytscrape-mcp)     : ✅/❌（免 API Key；未装时可由 Agent 自动写入 `mcp_config.json`）
 >    • NotebookLM 接入                : ✅/❌（NotebookLM MCP / notebooklm-py / 浏览器）
 >    • 查证脚本 tools/nb_cite.py      : ✅/❌（运行 `tools/nb_cite.py books --check`：几本书已对应、有没有缺文字的 PDF）
 >    • Gemini 视频分析                : ✅/⚠️（生成式视频拆解 + Decision 1 筛选/质检）
@@ -51,7 +53,10 @@
 > 当你在讲台卡壳、想从下到上按大纲扎实学细节，或刚讲透一条第一性原理想重构课程大纲时，在同一沙箱开第二个窗口，直接发送「**备课室：...**」（或粘贴下面这句）：
 > > 本窗口锁定为「窗口 B：备课室模式（socratic-tutor）」。我目前的需求是：【贴入讲台卡点 / 说“按大纲继续从下到上学” / 贴入刚讲完的 vN 要求质检并重构课程大纲】。需要查证时按需调用 DEVONthink / `tools/nb_cite.py`（NotebookLM 带出处问答）/ YouTube / Gemini 视觉。
 >
-> 💡 快捷命令：任意时刻发送「**状态**」或「**自检**」，Agent 都会重新为你展示上面的自展开体检面板。
+> 💡 快捷命令：
+> - 发「**状态**」/「**自检**」→ 重新展示自展开体检面板；
+> - 发「**存档**」/「**保存进度**」→ 直接把最新进度写入当前目录的 `学习进度存档.md` 并追加历史日志；
+> - 发「**读档**」/「**续学**」→ 新会话直接从 `学习进度存档.md` 恢复图谱、教学偏好与精确断点，无需手动复制粘贴。
 > ```
 
 ---
@@ -99,12 +104,47 @@ tools/nb_cite.py books --refresh --check             # 书有增删后，重建�
 
 ---
 
+## 一键存档与读档（v1.5 新增）
+
+每次学习中途离开或换新会话时，不需要再手动复制一大段 `resume from:` 快照：
+
+- **存档**：发送 **`存档`** / **`保存进度`** / **`save state`** → Agent 直接将当前进度快照（符合 `socratic-tutor` 的 `resume from:` 格式，含当前模式、教学风格偏好、双轨安全状态、ASCII 技能图谱、已覆盖内容、盲点/抽查清单与精确断点）更新至沙箱根目录的 **`学习进度存档.md`**，并在文末「存档历史日志」追加一条时间戳记录。
+- **读档**：新会话直接发送 **`读档`** / **`继续学`** / **`续学`** → Agent 读取 `学习进度存档.md`，无缝恢复全部上下文并从断点继续提问。
+- **安全边界**：`Field Verification`（现实考核签核）严禁由 AI 自动升级，只能由学习者依据现场教练考核手动更新。
+
+---
+
+## 免 API Key 的 YouTube MCP 配置（v1.5 新增）
+
+备课室检索外部教学视频与带时间戳字幕时，默认推荐免 API Key、免配额的 **`vsmutok/ytscrape`**（直连 YouTube InnerTube 接口，支持 `search_videos`、`get_video`、`get_channel_videos`、`get_transcript`、`list_transcripts`、`get_comments`）。
+
+在全局 MCP 配置文件（如 Antigravity 的 `~/.gemini/config/mcp_config.json`）中加入：
+
+```json
+{
+  "mcpServers": {
+    "youtube": {
+      "command": "/Users/<你的用户名>/.local/bin/uvx",
+      "args": [
+        "--from",
+        "ytscrape[mcp]",
+        "ytscrape-mcp"
+      ]
+    }
+  }
+}
+```
+
+> 建议使用 `uvx` 的绝对路径（`which uvx` 查看），避免 GUI 客户端找不到 `PATH`。配置保存后在 MCP 面板刷新或新开会话即可生效；搜到高质量视频后，可直接运行 `notebooklm source add -n <notebook_id> "<YouTube链接>"` 导入 Gemini Notebook，或用 `get_transcript` 提取精确到秒的视频时间线。
+
+---
+
 ## 仓库结构
 
 ```text
 personal-learning-os/
 ├── README.md                          # 总览 + AI Agent 自动安装与自展开体检协议
-├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.4）
+├── PLAYBOOK.md                        # 通用项目工程施工文件母版（v1.5）
 ├── tools/
 │   └── nb_cite.py                     # 备课室查证脚本：NotebookLM 提问 → 核对引句 → 定位 DEVONthink 页面 → 带高亮打开
 ├── projects/

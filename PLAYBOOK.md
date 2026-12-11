@@ -1,4 +1,4 @@
-# Personal Learning OS · 项目工程施工文件（v1.4）
+# Personal Learning OS · 项目工程施工文件（v1.5）
 
 > **给本沙箱中所有 AI Agent 的顶层指令**  
 > 本文件是当前学习项目的**唯一工程施工规范（可作为项目根目录的 `AGENTS.md` / `CLAUDE.md` 使用）**。  
@@ -17,6 +17,7 @@ project:
   minimal_holographic_loop_v1: "<一句话定义：零基础新手学完 v1 后，在现实中要能独立跑通的最小完整闭环>"
   current_version: "v0"
   curriculum_status: "not_generated"   # not_generated | draft | synced_with_v0 | synced_with_v1 ...
+  progress_file: "学习进度存档.md"      # 本地一键存档/读档文件（位于当前沙箱根目录）
 
 safety:
   requires_field_coach_signoff: true   # 高风险项目强制 true；理论/语言项目可设为 false
@@ -35,6 +36,8 @@ bindings:
     driver_priority: ["mcp", "notebooklm-py", "browser"]  # 优先 MCP / notebooklm-py（支持自动加源与带引用问答）
   youtube_mcp:
     enabled: true                      # 仅当现有 DEVONthink 资料不足时按需调用
+    server: "youtube"                  # 全局 mcp_config.json 中的服务名
+    package: "ytscrape[mcp]"           # 免 API Key：uvx --from ytscrape[mcp] ytscrape-mcp
   gemini_video:
     generative_analysis: true          # 生成式多模态 Gemini：开放式动作讲解与时间轴拆解
     decision_1_rubric_check: true      # Gemini Decision 1（Decisions API）：YouTube 候选视频判定筛选 & 自拍训练视频清单打分
@@ -88,10 +91,11 @@ flowchart LR
 📚 DEVONthink    : <database / root_group>（MCP: ✅/❌ | 目录: ✅/❌ | UUID: 已填/未填）
 📓 NotebookLM    : <notebook_name>（ID: 已填/未填）
 🗺️ 课程大纲      : 00 · Curriculum（<curriculum_status> | 当前版本: <current_version>）
+💾 进度存档      : <progress_file>（✅ 已存在 [最后更新: ...] / ❌ 尚未存档）
 🔌 MCP 与 Skills :
    • feynman-tutor / socratic-tutor : ✅/❌
    • DEVONthink MCP                 : ✅/❌
-   • YouTube MCP                    : ✅/❌
+   • YouTube MCP (ytscrape-mcp)     : ✅/❌
    • NotebookLM（MCP / notebooklm-py）: ✅/❌
    • 查证脚本 tools/nb_cite.py      : ✅/❌（`tools/nb_cite.py books --check`：<已对应数>/<来源数> 本书已对应）
    • Gemini 视频（生成式 / Decision 1）: ✅/⚠️/❌
@@ -103,9 +107,11 @@ flowchart LR
 
 当用户在新窗口打开本目录时，直接按以下口令自动锁定角色；若首句未表明身份，先输出精简状态提示并问一句：“当前窗口作为**讲台（窗口 A）**，还是**备课室（窗口 B）**？”：
 
-- **自动锁定「窗口 A：讲台模式（Top-Down · `feynman-tutor`）」**：用户说 `讲台` / `窗口A` / `A` / `开讲` / `我来教你` / `听我讲`
-- **自动锁定「窗口 B：备课室模式（Bottom-Up · `socratic-tutor`）」**：用户说 `备课室` / `窗口B` / `B` / `卡住了：...` / `按大纲学` / `帮我质检` / `重构大纲`
+- **锁定「窗口 A：讲台模式（Top-Down · `feynman-tutor`）」**：用户说 `讲台` / `窗口A` / `A` / `开讲` / `我来教你` / `听我讲`
+- **锁定「窗口 B：备课室模式（Bottom-Up · `socratic-tutor`）」**：用户说 `备课室` / `窗口B` / `B` / `卡住了：...` / `按大纲学` / `帮我质检` / `重构大纲`
 - **输出自展开体检面板**：用户说 `状态` / `自检` / `status`
+- **一键存档**：用户说 `存档` / `保存进度` / `save state` 时，直接把当前最新学习进度（符合 `socratic-tutor` 的 `resume from:` 格式，含模式、教学风格偏好、双轨安全状态、技能图谱、已覆盖内容、盲点/抽查清单、精确续学断点，并在文末「存档历史日志」追加一行）写入当前沙箱根目录的 `学习进度存档.md`（严禁擅自更改 `Field Verification` 签核状态）
+- **一键读档续学**：用户说 `读档` / `继续学` / `续学` 时，直接读取当前沙箱根目录的 `学习进度存档.md`，自动恢复当前模式、技能图谱、盲点与教学风格偏好，并从「精确续学断点」无缝继续
 
 ### 2.3 双 Agent 角色铁律
 
@@ -166,7 +172,7 @@ NotebookLM 擅长跨多本书的语义综合，但它的答案是大模型写的
 #### 精选视频自动入库流水线（严防低质视频污染 Notebook）
 当窗口 B 发现现有资料不足、需要从外部补充教学视频时，按以下 3 步闭环执行：
 
-1. **YouTube MCP 广撒网**：按当前卡点或活大纲节点搜索候选教学视频，拿到候选列表（URL、标题、时长、字幕）；
+1. **YouTube MCP 广撒网**：默认通过全局挂载的免 API Key `youtube` MCP（`ytscrape[mcp]`：`uvx --from ytscrape[mcp] ytscrape-mcp`）调用 `search_videos`、`get_video`、`get_transcript` 搜索候选教学视频、拿到 URL/标题/时长与精确到秒的字幕时间线；
 2. **`Gemini Decision 1` 极速判定**：将候选视频（支持 `file_uri` 传 YouTube URL 或文件引用）送入 `gemini-decision-1` 做结构化 Rubric 判定：
    - `noul`：是否为清晰动作原理教学（排除纯集锦/标题党）？视角是否看清关键身体细节？
    - `choice`：归属哪一条第一性原理 / 活大纲节点？
@@ -218,6 +224,13 @@ field_verification: "Unverified"   # Unverified | Practicing | Coach-Verified
 - [ ] 体感验证点 / 可供自拍录像 Rubric 检查的要点：...
 - [ ] 教练确认点（如有安全风险）：...
 ```
+
+### 4.3 本地会话断点存档规范（`学习进度存档.md`）
+
+与 DEVONthink 中 `05 · Progress`（阶段里程碑归档）互补，沙箱根目录的 **`学习进度存档.md`** 专门用于高频跨会话续学：
+- 文件顶部直接以 `resume from:` 开头，兼容 `socratic-tutor` 的断点恢复格式；
+- 每次触发 **`存档`** 时，Agent 覆盖更新顶部最新快照（含时间戳、ASCII 技能图谱、已覆盖内容、待抽查盲点清单与精确续学断点），并在文末「存档历史日志」追加一行历史摘要；
+- 每次新会话触发 **`读档`** / **`续学`** 时，Agent 直接读取该文件，零复制粘贴无缝接回原断点。
 
 ---
 
